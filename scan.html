@@ -15,16 +15,23 @@
   <video id="video" playsinline muted autoplay></video>
   <p id="message" role="status">Ouverture de la caméra...</p>
   <a id="retour">Retour</a>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous"></script>
   <script>
-    // À RENSEIGNER : URL de votre application, celle qui finit par /exec
-    const URL_APPLICATION = "https://script.google.com/macros/s/AKfycby62_S6PjijHZCPKiY-P74g9c9Fpv1ix_SUJ31IxtEGIlL3qVqHh0D_g1JcejUVUw0piw/exec";
+    // À RENSEIGNER : les URL (/exec) des applications autorisées, une par ligne
+    const APPLICATIONS = [
+      "https://script.google.com/macros/s/AKfycby62_S6PjijHZCPKiY-P74g9c9Fpv1ix_SUJ31IxtEGIlL3qVqHh0D_g1JcejUVUw0piw/exec",
+    ];
 
     const video = document.getElementById("video");
     const message = document.getElementById("message");
     const toile = document.createElement("canvas");
     let flux = null;
-    document.getElementById("retour").href = URL_APPLICATION;
+    // Retour à l'application d'où l'on vient, sinon à la première de la liste
+    const retour = document.getElementById("retour");
+    retour.href = APPLICATIONS[0];
+    retour.onclick = e => {
+      if (history.length > 1) { e.preventDefault(); history.back(); }
+    };
 
     function analyser() {
       if (!flux) return;
@@ -37,15 +44,16 @@
         const image = dessin.getImageData(0, 0, toile.width, toile.height);
         const lu = jsQR(image.data, image.width, image.height);
         if (lu) {
-          // Seul l'identifiant est repris : la destination reste votre application
+          // Seules les applications de la liste peuvent être ouvertes
           const trouve = lu.data.match(/[?&]fiche=([A-Za-z0-9_-]{1,40})(?:&|$)/);
-          if (trouve) {
+          const application = lu.data.split("?")[0];
+          if (trouve && APPLICATIONS.includes(application)) {
             arreter();
             message.textContent = "Fiche détectée, ouverture...";
-            location.replace(URL_APPLICATION + "?fiche=" + trouve[1]);
+            location.replace(application + "?fiche=" + trouve[1]);
             return;
           }
-          message.textContent = "Ce QR code n'est pas une fiche participant.";
+          message.textContent = "Ce QR code ne correspond à aucune application autorisée.";
         }
       }
       setTimeout(analyser, 150);
